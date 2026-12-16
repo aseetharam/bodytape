@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6f5c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Body Tape</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Body Tape</h1>
+  <div id="sync-pill" class="pill" title="Sync state">offline</div>
+</header>
+
+<main>
+  <!-- MEASURE -->
+  <section id="tab-measure" class="tab" data-tab="measure">
+    <div class="row between">
+      <label class="field inline"><span>Date</span><input id="m-date" type="date"></label>
+      <label class="field inline"><span>Weight <small id="wt-unit">lb</small></span><input id="m-weight" type="number" step="0.1" inputmode="decimal" placeholder="155.4"></label>
+    </div>
+    <p class="hint" id="prep-hint">Morning, after bathroom, before food. Spring tape. Two reads per site, mean recorded. Not within 24 h of a hard leg or arm session.</p>
+    <ol id="sites" class="sites"></ol>
+    <div class="row">
+      <button id="m-save" class="primary">Save session</button>
+      <button id="m-clear" class="ghost">Clear</button>
+    </div>
+    <p id="m-status" class="status" aria-live="polite"></p>
+  </section>
+
+  <!-- TRENDS -->
+  <section id="tab-trends" class="tab" data-tab="trends" hidden>
+    <div class="row between wrap">
+      <div class="seg" id="range-seg">
+        <button data-range="6">6 mo</button>
+        <button data-range="12" class="on">12 mo</button>
+        <button data-range="0">All</button>
+      </div>
+      <label class="field inline"><span>Baseline</span><select id="baseline-sel"></select></label>
+    </div>
+    <div id="tiles" class="tiles"></div>
+    <div id="charts" class="charts"></div>
+    <p class="hint">Tape noise is about 0.5 cm; the shaded band on each chart marks ±0.5 cm around the baseline. Treat changes inside the band as no change.</p>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history" class="tab" data-tab="history" hidden>
+    <div class="row between">
+      <span id="hist-count" class="hint"></span>
+      <div class="row">
+        <button id="hist-refresh" class="ghost small">Pull from sheet</button>
+        <button id="hist-csv" class="ghost small">Export CSV</button>
+      </div>
+    </div>
+    <div class="tablewrap"><table id="hist-table"></table></div>
+  </section>
+
+  <!-- GUIDE -->
+  <section id="tab-guide" class="tab" data-tab="guide" hidden>
+    <div class="guide-head">
+      <figure class="figure" id="guide-figure"></figure>
+      <div class="marks card">
+        <h3>Your marks</h3>
+        <p class="hint">Measured once with a ruler; pen-mark these spots each session.</p>
+        <label class="field"><span>Biceps: acromion to olecranon, R / L (cm)</span><div class="row"><input id="mark-bic-r" type="number" step="0.1" inputmode="decimal" placeholder="R"><input id="mark-bic-l" type="number" step="0.1" inputmode="decimal" placeholder="L"></div></label>
+        <label class="field"><span>Forearm: cm below elbow crease</span><input id="mark-fore" type="number" step="0.1" inputmode="decimal"></label>
+        <label class="field"><span>Thigh: cm above top of kneecap</span><input id="mark-thigh" type="number" step="0.1" inputmode="decimal" value="15"></label>
+        <label class="field"><span>Calf: cm above floor</span><input id="mark-calf" type="number" step="0.1" inputmode="decimal"></label>
+        <p class="hint" id="marks-status"></p>
+      </div>
+    </div>
+    <ol id="guide-list" class="guide-list"></ol>
+    <div class="rules">
+      <div class="card"><h3>Tape rules</h3><ul><li>Snug so it does not slide, never compressing skin. A spring-tension tape (Gulick, MyoTape) fixes tension for you.</li><li>Tape flat, no twist, level unless the site says otherwise.</li><li>Read to 0.1 cm. Two reads; if they differ by more than 0.5 cm, take a third and keep the closest pair.</li></ul></div>
+      <div class="card"><h3>Session rules</h3><ul><li>Same weekday each month, on waking, after bathroom, before food or coffee.</li><li>Not within 24 h of a hard leg or arm session; swelling adds 0.5 to 1.5 cm.</li><li>Order: 1 to 8, right side then left for paired sites.</li></ul></div>
+      <div class="card"><h3>Reading the numbers</h3><ul><li>Tape noise is about 0.5 cm; changes under 1 cm are no change.</li><li>Waist and thigh are the signal; biceps and calf move slowly.</li><li>A protocol change resets the baseline: compare forward from the first session under this protocol.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab" data-tab="settings" hidden>
+    <div class="card">
+      <h3>Google Sheet connection</h3>
+      <label class="field"><span>Apps Script web app URL (ends in /exec)</span><input id="s-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"></label>
+      <label class="field"><span>Token</span><input id="s-token" type="password" autocomplete="off"></label>
+      <div class="row"><button id="s-save" class="primary">Save and test</button></div>
+      <p id="s-status" class="status" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h3>Units</h3>
+      <div class="row">
+        <label class="field inline"><span>Tape</span><select id="s-len"><option value="cm">cm</option><option value="in">in</option></select></label>
+        <label class="field inline"><span>Weight</span><select id="s-wt"><option value="lb">lb</option><option value="kg">kg</option></select></label>
+        <label class="field inline"><span>Height (cm)</span><input id="s-height" type="number" step="0.1" inputmode="decimal" value="175.3"></label>
+      </div>
+      <p class="hint">Values are stored in cm and lb in the sheet regardless of display unit. Height is used for waist-to-height ratio and the Navy body-fat estimate.</p>
+    </div>
+    <div class="card">
+      <h3>Data</h3>
+      <div class="row wrap">
+        <button id="s-seed" class="ghost small">Import 2026 sessions (Jul 16, Sep 27, Oct 23)</button>
+        <button id="s-export" class="ghost small">Export JSON</button>
+        <label class="ghost small btn"><input id="s-import" type="file" accept="application/json" hidden>Import JSON</label>
+        <button id="s-wipe" class="ghost small danger">Clear local cache</button>
+      </div>
+      <p id="d-status" class="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom" id="nav">
+  <button data-go="measure" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3z M7 7v4 M11 7v3 M15 7v4 M19 7v3"/></svg>Measure</button>
+  <button data-go="trends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 5-7 4 4"/></svg>Trends</button>
+  <button data-go="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h16M4 20h10"/></svg>History</button>
+  <button data-go="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v8M9 20l3-4 3 4M8 11h8"/></svg>Guide</button>
+  <button data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
